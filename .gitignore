@@ -1,0 +1,69 @@
+# ==================== Python ====================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+eggs/
+.eggs/
+*.egg
+*.manifest
+*.spec
+
+# ==================== 虚拟环境 ====================
+venv/
+env/
+.venv/
+.env
+.env.local
+.env.*.local
+
+# ==================== 数据与模型（过大，不入 Git） ====================
+datasets/
+models/
+uploads/
+results/
+evidence/
+data/
+logs/
+*.db
+*.sqlite
+*.sqlite3
+
+# ==================== 前端 ====================
+node_modules/
+dist/
+build/
+.vite/
+*.local
+
+# ==================== IDE ====================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ==================== 系统文件 ====================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ==================== 项目特有 ====================
+*.pptx
+*.zip
+*.tar.gz
+*.rar
+.ai-memory/
+.cache/
+
+# ==================== Docker ====================
+docker-compose.override.yml
+
+# ==================== 子目录副本 ====================
+车牌识别系统/
+
+# ==================== 嵌套 Git 仓库 ====================
+fast-plate-ocr/
