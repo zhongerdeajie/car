@@ -1,0 +1,55 @@
+FROM python:3.11-slim-bullseye
+
+# 系统依赖
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    libgl1 \
+    libglib2.0-0 \
+    ffmpeg \
+    libsm6 \
+    libxext6 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Python 依赖
+COPY plate-vision-dashboard/backend/requirements.txt /app/requirements.txt
+COPY fast-plate-ocr/pyproject.toml /app/fast-plate-ocr-pyproject.toml
+
+RUN pip install --no-cache-dir -r /app/requirements.txt \
+    && pip install --no-cache-dir -e /app/fast-plate-ocr[all] \
+    && pip install --no-cache-dir gunicorn uvicorn[standard] \
+    && pip install --no-cache-dir scipy
+
+# 前端构建
+COPY plate-vision-dashboard/frontend/package*.json /app/frontend/
+RUN cd /app/frontend && npm ci --production=false
+
+COPY plate-vision-dashboard/frontend/ /app/frontend/
+RUN cd /app/frontend && npm run build
+
+# 后端代码
+COPY plate-vision-dashboard/backend/ /app/backend/
+COPY fast-plate-ocr/ /app/fast-plate-ocr/
+COPY scripts/ /app/scripts/
+COPY models/ /app/models/
+
+# 创建必要目录
+RUN mkdir -p /app/data /app/uploads /app/results /app/logs /app/evidence
+
+# 暴露端口
+EXPOSE 8002
+
+# 健康检查
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+    CMD curl -f http://localhost:8002/health || exit 1
+
+# 启动命令
+CMD ["gunicorn", "backend.server_prod:app", \
+     "--workers", "4", \
+     "--worker-class", "uvicorn.workers.UvicornWorker", \
+     "--bind", "0.0.0.0:8002", \
+     "--timeout", "120", \
+     "--access-logfile", "-", \
+     "--error-logfile", "-", \
+     "--log-level", "info"]

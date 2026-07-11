@@ -1,0 +1,91 @@
+version: "3.8"
+
+services:
+  lpr-backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: lpr-backend
+    ports:
+      - "8002:8002"
+    volumes:
+      - ./models:/app/models:ro
+      - ./datasets:/app/datasets:ro
+      - ./data:/app/data
+      - ./uploads:/app/uploads
+      - ./evidence:/app/evidence
+      - ./logs:/app/logs
+    environment:
+      - ENVIRONMENT=production
+      - DEBUG=false
+      - DATABASE_URL=sqlite:///app/data/lpr.db
+      - ENABLE_QUALITY_ASSESSMENT=true
+      - ENABLE_LM_CORRECTION=true
+      - ENABLE_TRACKING=true
+      - API_KEY=${API_KEY:-}
+      - ENABLE_AUTH=${ENABLE_AUTH:-false}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8002/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  lpr-frontend:
+    build:
+      context: ./plate-vision-dashboard/frontend
+      dockerfile: Dockerfile
+    container_name: lpr-frontend
+    ports:
+      - "3001:80"
+    depends_on:
+      lpr-backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  lpr-redis:
+    image: redis:7-alpine
+    container_name: lpr-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+
+  lpr-prometheus:
+    image: prom/prometheus:latest
+    container_name: lpr-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+    restart: unless-stopped
+
+  lpr-grafana:
+    image: grafana/grafana:latest
+    container_name: lpr-grafana
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin}
+    restart: unless-stopped
+
+volumes:
+  redis-data:
+  prometheus-data:
+  grafana-data:
