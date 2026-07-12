@@ -1,0 +1,59 @@
+{
+  "title": "CCPD LPR v2.0 Training Dataset",
+  "id": "ccpd-lpr-v2",
+  "description": "CCPD 车牌识别数据集 - 用于 YOLO V3 v2.0 检测 + CCT V3 v2.0 识别训练。包含蓝牌/黄牌(CCPD2019 260K) + 绿牌(CCPD2020 10K) + 裁剪图(270K)。格式: YOLO (images+labels) + CCT (cropped_images+CSV)。",
+  "source": {
+    "name": "CCPD (Chinese City Parking Dataset)",
+    "url": "https://github.com/detectRecog/CCPD"
+  },
+  "license": "MIT",
+  "tags": [
+    "computer-vision",
+    "object-detection",
+    "license-plate",
+    "ocr",
+    "yolo",
+    "transformer",
+    "cct",
+    "autonomous-driving",
+    "traffic"
+  ],
+  "files": [
+    {
+      "name": "yolo_data/dataset.yaml",
+      "description": "YOLO 数据集配置"
+    },
+    {
+      "name": "yolo_data/images/train/",
+      "description": "YOLO 训练图片 (30K)"
+    },
+    {
+      "name": "yolo_data/images/val/",
+      "description": "YOLO 验证图片 (35K)"
+    },
+    {
+      "name": "yolo_data/labels/train/",
+      "description": "YOLO 训练标签"
+    },
+    {
+      "name": "yolo_data/labels/val/",
+      "description": "YOLO 验证标签"
+    },
+    {
+      "name": "cct_data/train_annotations.csv",
+      "description": "CCT 训练标注 (270K)"
+    },
+    {
+      "name": "cct_data/val_annotations.csv",
+      "description": "CCT 验证标注 (30K)"
+    },
+    {
+      "name": "cct_data/cropped_images/",
+      "description": "CCT 裁剪车牌图片 (310K)"
+    },
+    {
+      "name": "cct_data/chinese_plate_config.yaml",
+      "description": "字符集配置"
+    }
+  ]
+}

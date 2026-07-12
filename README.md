@@ -244,3 +244,57 @@ cd plate-vision-dashboard/frontend && npm install && npm run dev
 ## 许可证
 
 MIT License — 基于 CCPD 开源数据集
+
+## 致谢
+
+- [Ultralytics YOLOv8](https://github.com/ultralytics/ultralytics)
+- [fast-plate-ocr](https://github.com/ankandrew/fast-plate-ocr)
+- [CCPD 数据集](https://github.com/detectRecog/CCPD)
+
+## Kaggle GPU 训练
+
+> **免费 GPU (P100, 30小时/周, 单次12小时) 全量训练 v2.0 模型**
+> 支持断点续传、270K+ 全量数据、自动恢复
+
+### 训练脚本
+
+| 脚本 | 用途 |
+|------|------|
+| `scripts/kaggle_train_yolo.py` | YOLO V3 v2.0 训练（断点续传） |
+| `scripts/kaggle_train_cct.py` | CCT V3 v2.0 训练（断点续传） |
+| `scripts/kaggle_prepare_dataset.py` | 打包数据为 Kaggle 格式 |
+| `scripts/kaggle_notebook.ipynb` | Kaggle Notebook 一键运行 |
+
+### 快速开始
+
+```bash
+# 1. 准备数据集
+python scripts/kaggle_prepare_dataset.py --subset 50000
+
+# 2. 上传到 Kaggle Datasets，新建 Notebook，启用 GPU
+
+# 3. 在 Notebook 中运行
+train_yolo(resume=False)                    # YOLO 全量训练
+train_cct(resume=False, subset_size=0)      # CCT 全量训练
+
+# 4. 12h 超时后续训
+train_yolo(resume=True)
+train_cct(resume=True, resume_epoch=50)
+```
+
+### 断点续传
+
+| 模型 | 断点文件 | 续训命令 |
+|------|---------|---------|
+| YOLO | `weights/last.pt` | `train_yolo(resume=True)` |
+| CCT | `checkpoints/*.weights.h5` | `train_cct(resume=True, resume_epoch=N)` |
+
+### 预期结果（全量 270K 数据，P100 GPU）
+
+| 模型 | Epochs | 指标 | 时间 |
+|------|--------|------|------|
+| YOLO V3 | 50 | mAP50 > 99% | ~7h |
+| CCT V3 | 50 | Top-1 > 95% | ~12h |
+| CCT V3 | 100 | Top-1 > 97% | ~24h (分2次) |
+
+详见 [KAGGLE_TRAINING.md](scripts/KAGGLE_TRAINING.md)
