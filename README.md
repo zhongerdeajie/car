@@ -1,7 +1,9 @@
-# 智慧车牌识别系统 v2.0
+# 智慧车牌识别系统 v2.2.0-ModelScope
 
 > **从 Demo 到公安级 LPR 系统的完整升级**
 > 双 YOLO 检测 + CCT V3 识别 + 语言模型纠错 + 车辆追踪 + 违章检测 + 证据链管理 + GA/T 合规
+>
+> **训练平台**: ModelScope A10 24G (无时间限制，无12h压力)
 
 ## 核心升级对比
 
@@ -251,50 +253,79 @@ MIT License — 基于 CCPD 开源数据集
 - [fast-plate-ocr](https://github.com/ankandrew/fast-plate-ocr)
 - [CCPD 数据集](https://github.com/detectRecog/CCPD)
 
-## Kaggle GPU 训练
+## ModelScope A10 24G 训练
 
-> **免费 GPU (P100, 30小时/周, 单次12小时) 全量训练 v2.0 模型**
-> 支持断点续传、270K+ 全量数据、自动恢复
+> **无限制 GPU 全量训练 v2.0 模型**
+> A10 24G VRAM，无12h时间限制，支持全量270K+数据训练 + 断点续传
+>
+> ⚠️ **实战踩坑 (来自50+平台经验)**：
+> - 永远不在 ModelScope 转 GGUF — 只导出 .keras/.safetensors，本地转换
+> - 训练脚本自动清理临时文件（train_batch*, val_batch*, labels.jpg）
+> - 依赖预检 — 不依赖运行时 pip install
+> - batch=64（A10 24G vs Kaggle P100 batch=32）
 
 ### 训练脚本
 
 | 脚本 | 用途 |
 |------|------|
-| `scripts/kaggle_train_yolo.py` | YOLO V3 v2.0 训练（断点续传） |
-| `scripts/kaggle_train_cct.py` | CCT V3 v2.0 训练（断点续传） |
-| `scripts/kaggle_prepare_dataset.py` | 打包数据为 Kaggle 格式 |
-| `scripts/kaggle_notebook.ipynb` | Kaggle Notebook 一键运行 |
+| `scripts/modelscope_train_yolo.py` | YOLO V3 v2.0 训练（断点续传） |
+| `scripts/modelscope_train_cct.py` | CCT V3 v2.0 训练（断点续传） |
+| `scripts/modelscope_notebook.ipynb` | ModelScope Notebook 一键运行 |
 
 ### 快速开始
 
+#### 步骤 1：准备 ModelScope 环境
+
+1. 登录 [ModelScope](https://modelscope.cn/my/myacserv/notebook)
+2. 新建 Notebook，选择 **A10 (24GB) GPU**，镜像选择 Python 3.10
+3. 添加数据集（CCPD 数据集上传到 /mnt/input/）
+
+#### 步骤 2：上传代码
+
 ```bash
-# 1. 准备数据集
-python scripts/kaggle_prepare_dataset.py --subset 50000
-
-# 2. 上传到 Kaggle Datasets，新建 Notebook，启用 GPU
-
-# 3. 在 Notebook 中运行
-train_yolo(resume=False)                    # YOLO 全量训练
-train_cct(resume=False, subset_size=0)      # CCT 全量训练
-
-# 4. 12h 超时后续训
-train_yolo(resume=True)
-train_cct(resume=True, resume_epoch=50)
+# 在 Notebook 终端中
+!git clone <repo-url> /mnt/workspace/lpr
+!cd /mnt/workspace/lpr
 ```
 
-### 断点续传
+#### 步骤 3：安装依赖（只需一次）
 
-| 模型 | 断点文件 | 续训命令 |
-|------|---------|---------|
-| YOLO | `weights/last.pt` | `train_yolo(resume=True)` |
-| CCT | `checkpoints/*.weights.h5` | `train_cct(resume=True, resume_epoch=N)` |
+```bash
+!pip install -q ultralytics==8.4.53 opencv-python-headless pandas scipy
+```
 
-### 预期结果（全量 270K 数据，P100 GPU）
+#### 步骤 4：运行训练
 
-| 模型 | Epochs | 指标 | 时间 |
-|------|--------|------|------|
-| YOLO V3 | 50 | mAP50 > 99% | ~7h |
-| CCT V3 | 50 | Top-1 > 95% | ~12h |
-| CCT V3 | 100 | Top-1 > 97% | ~24h (分2次) |
+```python
+# 首次运行
+train_yolo(resume=False)                           # YOLO 全量训练 (100 epochs)
+train_cct(resume=False, subset_size=0)             # CCT 全量训练 (100 epochs)
+
+# 断点续训（如果不小心中断）
+train_yolo(resume=True)
+train_cct(resume=True, resume_epoch=50)             # 上次中断的 epoch
+```
+
+#### 步骤 5：下载模型
+
+训练完成后从 `models_output/` 目录下载：
+- `yolo_v3_v2_best.pt` — YOLO 检测模型
+- `cct_v3_v2_best.keras` — CCT 识别模型
+
+下载后本地转换：
+```python
+# CCT .keras → SavedModel
+import tensorflow as tf
+model = tf.keras.models.load_model('models/cct_v3_v2_best.keras')
+model.save('models/cct_v3_v2_savedmodel', save_format='saved_model')
+```
+
+### 预期结果（全量 270K 数据，A10 24G）
+
+| 模型 | Epochs | batch | 指标 | 预估时间 |
+|------|--------|-------|------|----------|
+| YOLO V3 | 100 | 64 | mAP50 > 99% | ~4h |
+| CCT V3 | 100 | 64 | Top-1 > 97% | ~8h |
+| CCT V3 | 100 | 64 | Top-1 > 99% | ~12h (含数据加载) |
 
 详见 [KAGGLE_TRAINING.md](scripts/KAGGLE_TRAINING.md)
